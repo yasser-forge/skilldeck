@@ -34,6 +34,17 @@ Modern AI coding agents (**Antigravity, Claude Code, Codex, Cursor**, and any ag
 - **Profiles & Built-in Starter Presets:** Save your own skill setups or switch with built-in starter presets (*Full-Stack Web Dev, Office & Finance, AI & Automation, Minimal Lightweight, Clean Slate*).
 - **Bilingual & Themed:** Native **Arabic (RTL)** and **English (LTR)** with **Dark** and **Light** themes.
 
+## Screenshots
+
+### Arabic (RTL) — Dark Theme
+![SkillDeck Arabic Dark Theme](docs/screenshots/skilldeck-ar-dark.png)
+
+### English (LTR) — Light Theme
+![SkillDeck English Light Theme](docs/screenshots/skilldeck-en-light.png)
+
+### Skill Inspector — Rich Markdown Preview & Usage Examples
+![SkillDeck Skill Inspector](docs/screenshots/skilldeck-inspector.png)
+
 ## Quick Start
 
 ### 1. Run from source
