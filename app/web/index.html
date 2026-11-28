@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkillDeck — AI Agent Skills & Token Budget Manager</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">SD</div>
+        <div>
+          <h1 data-i18n="appTitle">SkillDeck</h1>
+          <p data-i18n="appSubtitle">مدير مهارات وكلاء الذكاء الاصطناعي وميزانية التوكنات</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-primary" id="btnNewSkill" data-i18n="newSkill">+ مهارة جديدة</button>
+        <button class="btn" id="btnImportSkill" data-i18n="importSkillBtn">استيراد</button>
+        <button class="btn" id="btnSources" data-i18n="sourcesBtn">المصادر</button>
+        <button class="btn" id="btnProfiles" data-i18n="profilesBtn">أوضاع العمل</button>
+        <button class="btn" id="btnBudget" data-i18n="budgetSettingsBtn">السقف</button>
+        <button class="btn" id="btnRefresh" data-i18n="refreshBtn">تحديث</button>
+        <button class="btn" id="btnLang">EN</button>
+        <button class="btn" id="btnTheme">☀️</button>
+      </div>
+    </header>
+
+    <!-- Live Token Budget Panel -->
+    <section class="budget-card">
+      <div class="budget-header">
+        <div>
+          <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:2px;" data-i18n="budgetTitle">ميزانية التوكنات النشطة</div>
+          <div class="budget-numbers">
+            <span class="budget-main" id="activeTokens">0</span>
+            <span class="budget-sub">/ <span id="budgetLimit">20,000</span> <span data-i18n="tokens">توكن</span></span>
+            <span class="budget-pill ok" id="budgetPercent">0%</span>
+          </div>
+        </div>
+        <div id="budgetStatusMsg" style="font-size:13px; font-weight:600;"></div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill ok" id="budgetBar"></div>
+      </div>
+      <div class="stats-row">
+        <div class="stats-badges">
+          <span class="stat-item"><strong id="statActive">0</strong><span data-i18n="activeSkills">مفعّلة</span></span>
+          <span class="stat-item"><strong id="statArchived">0</strong><span data-i18n="archivedSkills">مؤرشفة</span></span>
+          <span class="stat-item"><strong id="statDuplicates">0</strong><span data-i18n="duplicates">مكررة</span></span>
+          <span class="stat-item"><strong id="statTotal">0</strong><span data-i18n="totalSkills">الإجمالي</span></span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sm btn-danger" id="btnResolveDuplicates" style="display:none;" data-i18n="resolveDuplicatesBtn">حل التكرارات</button>
+          <div id="sourcesQuickInfo" style="font-size:12px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search & Filters -->
+    <section class="toolbar">
+      <input type="search" id="searchInput" class="input" placeholder="ابحث بالاسم أو الوصف أو الفئة..." />
+      <select id="statusFilter" class="select">
+        <option value="all" data-i18n="allStatuses">الكل</option>
+        <option value="active" selected data-i18n="statusActive">مفعّلة</option>
+        <option value="archived" data-i18n="statusArchived">مؤرشفة</option>
+        <option value="duplicates" data-i18n="statusDuplicates">مكررة</option>
+      </select>
+      <select id="categoryFilter" class="select"></select>
+      <select id="sourceFilter" class="select"></select>
+      <select id="sortSelect" class="select">
+        <option value="tokens_desc" data-i18n="sortTokensDesc">الأعلى استهلاكاً</option>
+        <option value="tokens_asc" data-i18n="sortTokensAsc">الأقل استهلاكاً</option>
+        <option value="name_asc" data-i18n="sortNameAsc">الاسم (أ-ي)</option>
+        <option value="recent" data-i18n="sortRecent">الأحدث تعديلاً</option>
+      </select>
+    </section>
+
+    <!-- Bulk Action Bar -->
+    <section class="bulk-bar" id="bulkBar">
+      <div><strong id="bulkCount">0</strong> <span data-i18n="selectedCount">محدد</span></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-sm btn-ok" id="btnBulkEnable" data-i18n="bulkEnable">تفعيل المحدد</button>
+        <button class="btn btn-sm btn-warn" id="btnBulkArchive" data-i18n="bulkArchive">أرشفة المحدد</button>
+        <button class="btn btn-sm" id="btnBulkClear" data-i18n="clearSelection">إلغاء التحديد</button>
+      </div>
+    </section>
+
+    <!-- Skills Grid -->
+    <main class="skills-grid" id="skillsGrid"></main>
+
+    <!-- Footer Pagination -->
+    <footer class="footer-pager">
+      <div id="pagerInfo"></div>
+      <button class="btn" id="btnLoadMore" style="display:none;" data-i18n="loadMore">تحميل المزيد</button>
+    </footer>
+  </div>
+
+  <!-- Overlay -->
+  <div class="overlay" id="overlay"></div>
+
+  <!-- Skill Inspector Drawer -->
+  <aside class="drawer" id="inspectorDrawer">
+    <div class="drawer-header">
+      <div>
+        <h2 id="inspName" style="font-size:18px;"></h2>
+        <div id="inspMeta" style="font-size:12px; color:var(--text-muted); margin-top:2px;"></div>
+      </div>
+      <button class="btn btn-sm" id="btnCloseDrawer">✕</button>
+    </div>
+    <div class="drawer-body" id="inspBody"></div>
+  </aside>
+
+  <!-- Create Skill Modal -->
+  <div class="modal" id="createModal">
+    <div class="modal-header">
+      <h2 style="font-size:17px;" data-i18n="createModalTitle">إنشاء مهارة جديدة</h2>
+      <button class="btn btn-sm" data-close-modal="createModal">✕</button>
+    </div>
+    <form id="createForm" class="modal-body">
+      <div class="form-group">
+        <label data-i18n="fieldName">اسم المهارة</label>
+        <input class="input" id="newSkillName" required placeholder="e.g. invoice-auditor" />
+      </div>
+      <div class="form-group">
+        <label data-i18n="fieldSource">المصدر المستهدف</label>
+        <select class="select" id="newSkillSource"></select>
+      </div>
+      <div class="form-group">
+        <label data-i18n="fieldDesc">الوصف</label>
+        <input class="input" id="newSkillDesc" required placeholder="Briefly describe when the agent should use this skill..." />
+      </div>
+      <div class="form-group">
+        <label data-i18n="fieldInstructions">التعليمات التفصيلية (Markdown)</label>
+        <textarea class="textarea" id="newSkillBody" placeholder="# Instructions&#10;1. Step one..."></textarea>
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+        <input type="checkbox" id="newSkillActivate" checked />
+        <span data-i18n="fieldActivateNow">تفعيل المهارة مباشرة بعد الإنشاء</span>
+      </label>
+    </form>
+    <div class="modal-footer">
+      <button class="btn" data-close-modal="createModal" data-i18n="cancel">إلغاء</button>
+      <button class="btn btn-primary" id="btnSubmitCreate" data-i18n="createBtn">إنشاء المهارة</button>
+    </div>
+  </div>
+
+  <!-- Import Skill Modal -->
+  <div class="modal modal-lg" id="importModal">
+    <div class="modal-header">
+      <h2 style="font-size:17px;" data-i18n="importModalTitle">استيراد مهارة مع فحص الأمان</h2>
+      <button class="btn btn-sm" data-close-modal="importModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px; color:var(--text-muted);" data-i18n="importHint"></p>
+      <div class="form-row">
+        <div class="form-group" style="flex:1;">
+          <label data-i18n="importTypeLabel">طريقة الاستيراد</label>
+          <select class="select" id="importType">
+            <option value="folder" data-i18n="importTypeFolder">مجلد محلي</option>
+            <option value="zip" data-i18n="importTypeZip">ملف .zip</option>
+            <option value="github" data-i18n="importTypeGithub">رابط GitHub</option>
+          </select>
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label data-i18n="fieldSource">المصدر المستهدف</label>
+          <select class="select" id="importSource"></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label data-i18n="importLocationLabel">المسار أو الرابط</label>
+        <input class="input" id="importLocation" dir="ltr" placeholder="C:\path\to\skill or https://github.com/owner/repo" />
+      </div>
+      <div class="form-group" id="importZipFileGroup" style="display:none;">
+        <label data-i18n="importZipFileLabel">أو اختر ملف .zip من جهازك</label>
+        <input type="file" class="input" id="importZipFile" accept=".zip" />
+      </div>
+      <div style="display:flex; gap:16px; flex-wrap:wrap;">
+        <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+          <input type="checkbox" id="importActivate" checked />
+          <span data-i18n="fieldActivateNow">تفعيل المهارة مباشرة بعد الإنشاء</span>
+        </label>
+        <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+          <input type="checkbox" id="importOverwrite" />
+          <span data-i18n="importOverwriteLabel">استبدال المهارة إذا كانت موجودة مسبقاً</span>
+        </label>
+      </div>
+      <div id="importAuditResult"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" data-close-modal="importModal" data-i18n="cancel">إلغاء</button>
+      <button class="btn" id="btnRunAudit" data-i18n="importAuditBtn">فحص الأمان والمعاينة</button>
+      <button class="btn btn-primary" id="btnConfirmImport" disabled data-i18n="importConfirmBtn">تأكيد الاستيراد</button>
+    </div>
+  </div>
+
+  <!-- Custom Sources Modal -->
+  <div class="modal modal-lg" id="sourcesModal">
+    <div class="modal-header">
+      <h2 style="font-size:17px;" data-i18n="sourcesModalTitle">إدارة مجلدات المصادر</h2>
+      <button class="btn btn-sm" data-close-modal="sourcesModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px; color:var(--text-muted);" data-i18n="sourcesHint"></p>
+      <div class="source-form-card">
+        <div class="form-group">
+          <label data-i18n="sourceLabelField">اسم المصدر</label>
+          <input class="input" id="sourceLabelInput" />
+        </div>
+        <div class="form-group">
+          <label data-i18n="sourceActiveDirField">مسار مجلد المهارات النشطة</label>
+          <input class="input" id="sourceActiveDirInput" dir="ltr" placeholder="C:\Projects\my-app\.agents\skills" />
+        </div>
+        <div class="form-group">
+          <label data-i18n="sourceArchiveDirField">مسار الأرشيف (اختياري)</label>
+          <input class="input" id="sourceArchiveDirInput" dir="ltr" placeholder="Optional: auto-created as skills_archive" />
+        </div>
+        <div>
+          <button class="btn btn-primary" id="btnAddSource" data-i18n="addSourceBtn">إضافة المصدر</button>
+        </div>
+      </div>
+      <div id="sourcesList" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- Duplicate Resolver Modal -->
+  <div class="modal modal-lg" id="duplicatesModal">
+    <div class="modal-header">
+      <h2 style="font-size:17px;" data-i18n="duplicatesModalTitle">حل المهارات المكررة</h2>
+      <button class="btn btn-sm" data-close-modal="duplicatesModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px; color:var(--text-muted);" data-i18n="duplicatesHint"></p>
+      <div id="duplicatesSummaryBanner"></div>
+      <div id="duplicatesList" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" data-close-modal="duplicatesModal" data-i18n="cancel">إلغاء</button>
+      <button class="btn btn-warn" id="btnAutoResolveDups" data-i18n="autoResolveBtn">حل تلقائي للكل</button>
+      <button class="btn btn-primary" id="btnApplyDupResolutions" data-i18n="applyResolutionsBtn">تطبيق الاختيارات</button>
+    </div>
+  </div>
+
+  <!-- Profiles Modal -->
+  <div class="modal modal-lg" id="profilesModal">
+    <div class="modal-header">
+      <h2 style="font-size:17px;" data-i18n="profilesModalTitle">أوضاع العمل (Profiles)</h2>
+      <button class="btn btn-sm" data-close-modal="profilesModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px; color:var(--text-muted);" data-i18n="profilesHint"></p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input class="input" id="profileNameInput" style="flex:1; min-width:170px;" />
+        <input class="input" id="profileDescInput" style="flex:1; min-width:170px;" />
+        <button class="btn btn-primary" id="btnSaveProfile" data-i18n="saveCurrentProfile">حفظ الوضع الحالي</button>
+      </div>
+      <div id="profilesList" style="display:flex; flex-direction:column; gap:10px; margin-top:6px;"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
